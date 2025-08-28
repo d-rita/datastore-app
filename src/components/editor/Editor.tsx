@@ -1,17 +1,19 @@
 import { IconInfo16, Tab, TabBar, Tooltip } from '@dhis2/ui'
 import React, { useMemo, useState } from 'react'
+import { EditorValueProps } from '../../../.d2/shell/src/D2App/components/sections/EditSection'
 import classes from '../../App.module.css'
-import { CODE_VIEW, TREE_VIEW } from '../../constants/constants'
+import { CODE_VIEW, TEXT_VIEW, TREE_VIEW } from '../../constants/constants'
 import i18n from '../../locales'
 import CodeEditor from './CodeEditor'
+import TextEditor from './TextEditor'
 import TreeViewEditor from './TreeEditor'
 
-type EditorViewMode = 'tree' | 'code'
+type EditorViewMode = 'tree' | 'code' | 'text'
 
 type EditorProps = {
     loading: boolean
     value: string
-    handleEditorChange: (string) => void
+    handleEditorChange: (param: EditorValueProps) => void
 }
 
 const Editor = ({ loading, value, handleEditorChange }: EditorProps) => {
@@ -19,6 +21,7 @@ const Editor = ({ loading, value, handleEditorChange }: EditorProps) => {
 
     const [error, setError] = useState(null)
     const [disableTreeView, setDisableTreeView] = useState(false)
+    const [disableTextView, setDisableTextView] = useState(true)
 
     const treeEditorValue = useMemo(() => {
         setError(null)
@@ -34,6 +37,11 @@ const Editor = ({ loading, value, handleEditorChange }: EditorProps) => {
             } else {
                 setDisableTreeView(true)
                 setView(CODE_VIEW)
+            }
+            if (typeof jsonValue === 'string') {
+                setDisableTextView(false)
+            } else {
+                setDisableTextView(true)
             }
         } catch (e) {
             setError(e.message)
@@ -61,6 +69,15 @@ const Editor = ({ loading, value, handleEditorChange }: EditorProps) => {
                     >
                         {i18n.t('Tree')}
                     </Tab>
+                    <Tab
+                        onClick={() => {
+                            setView(TEXT_VIEW)
+                        }}
+                        disabled={disableTextView}
+                        selected={view === TEXT_VIEW}
+                    >
+                        {i18n.t('Text')}
+                    </Tab>
                 </TabBar>
                 <div className={classes.helperIcon}>
                     <Tooltip
@@ -72,6 +89,10 @@ const Editor = ({ loading, value, handleEditorChange }: EditorProps) => {
                                 <br />
                                 {i18n.t(
                                     'The Tree editor shows expandable nodes of the JSON object.'
+                                )}
+                                <br />
+                                {i18n.t(
+                                    'The Text editor allows you to add and edit non-JSON data and stores it as a string.'
                                 )}
                             </>
                         }
@@ -85,21 +106,27 @@ const Editor = ({ loading, value, handleEditorChange }: EditorProps) => {
                 </div>
             </div>
             <>
-                {view === CODE_VIEW ? (
+                {view === CODE_VIEW && (
                     <CodeEditor
                         value={value}
                         onChange={handleEditorChange}
                         loading={loading}
                     />
-                ) : (
-                    view === TREE_VIEW && (
-                        <TreeViewEditor
-                            value={treeEditorValue}
-                            onChange={handleEditorChange}
-                            error={error}
-                            loading={loading}
-                        />
-                    )
+                )}
+                {view === TREE_VIEW && (
+                    <TreeViewEditor
+                        value={treeEditorValue}
+                        onChange={handleEditorChange}
+                        error={error}
+                        loading={loading}
+                    />
+                )}
+                {view === TEXT_VIEW && (
+                    <TextEditor
+                        value={value}
+                        onChange={handleEditorChange}
+                        loading={loading}
+                    />
                 )}
             </>
         </>
